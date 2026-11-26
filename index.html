@@ -3,68 +3,245 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e2238">
 <title>ওয়্যারহাউজ পারসোনাল মনিটরিং</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --y:#ffee00; --ink:#1b1b1b; --line:#d8d8d8; --bg:#f6f6f2; --ok:#1a7f37; --bad:#c62828; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:"Noto Sans Bengali","Kalpurush",system-ui,sans-serif; background:var(--bg); color:var(--ink); }
-  header { background:var(--y); padding:14px 16px; text-align:center; font-size:20px; font-weight:700; border-bottom:2px solid #000; }
-  nav { display:flex; gap:8px; padding:12px 16px 0; max-width:1100px; margin:0 auto; }
-  nav button { flex:1; padding:10px; font:inherit; font-weight:600; border:1px solid #000; background:#fff; border-radius:8px 8px 0 0; cursor:pointer; }
-  nav button.on { background:var(--y); }
-  main { max-width:1100px; margin:0 auto; padding:16px; }
-  section { display:none; background:#fff; border:1px solid var(--line); border-radius:0 0 10px 10px; padding:16px; }
+  :root {
+    --navy:#0e2238; --navy2:#173a5e; --yellow:#ffd400; --yellow-soft:#fff7cc;
+    --bg:#eef2f7; --card:#ffffff; --ink:#14202e; --muted:#64748b; --line:#e2e8f0;
+    --ok:#1f9d55; --bad:#d62828; --radius:16px;
+    --shadow:0 6px 24px rgba(14,34,56,.08);
+    --field:#f8fafc; --field-focus:#fff; --focus:#173a5e; --label:#2b3a4d; --legend:#173a5e;
+    --row-alt:#f8fafc; --hover:#fff7cc; --btn-alt:#fff; --btn-alt-ink:#0e2238;
+    --pill-bad-bg:#fde8e8; --pill-good-bg:#e3f6ea;
+    color-scheme:light;
+  }
+  [data-theme="dark"] {
+    --bg:#0a1320; --card:#122238; --ink:#e8eef7; --muted:#93a4ba; --line:#243a57; --yellow-soft:#2a2a14;
+    --shadow:0 6px 24px rgba(0,0,0,.45);
+    --field:#0d1a2c; --field-focus:#0f2038; --focus:#ffd400; --label:#c5d3e4; --legend:#ffd400;
+    --row-alt:#162a45; --hover:#2a2a14; --btn-alt:#1a2f4b; --btn-alt-ink:#e8eef7;
+    --pill-bad-bg:#4a1f25; --pill-good-bg:#143a2b; --bad:#ff6b6b; --ok:#4ade80;
+    color-scheme:dark;
+  }
+  [data-theme="dark"] .tabs button.on { background:var(--navy2); }
+  [data-theme="dark"] th { background:#1d4573; }
+  body, .panel, input, select, table, .tabs { transition:background-color .25s, color .25s, border-color .25s; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html { scroll-behavior:smooth; }
+  body {
+    margin:0; color:var(--ink); background:var(--bg);
+    font-family:"Hind Siliguri","Noto Sans Bengali","Kalpurush",system-ui,sans-serif; font-size:16px; line-height:1.5;
+  }
+
+  /* ---------- Header ---------- */
+  header {
+    background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 100%);
+    color:#fff; position:relative; overflow:hidden;
+    border-bottom:5px solid var(--yellow);
+  }
+  header::before, header::after {
+    content:""; position:absolute; border-radius:50%; background:rgba(255,212,0,.08);
+  }
+  header::before { width:260px; height:260px; right:-60px; top:-120px; }
+  header::after  { width:180px; height:180px; left:-50px; bottom:-110px; }
+  .head-in { max-width:1100px; margin:0 auto; padding:18px 16px; display:flex; align-items:center; gap:16px; position:relative; z-index:1; }
+  .logo-box {
+    background:#fff; border-radius:14px; padding:8px 14px; display:flex; align-items:center; justify-content:center;
+    min-width:96px; height:58px; box-shadow:0 4px 14px rgba(0,0,0,.25);
+  }
+  .logo-box img { max-height:42px; max-width:150px; display:block; }
+  .logo-fallback { display:none; font-weight:700; color:var(--navy); font-size:15px; }
+  .head-text h1 { margin:0; font-size:22px; font-weight:700; letter-spacing:.2px; }
+  .head-text p { margin:2px 0 0; font-size:13.5px; color:#cfe0f3; }
+  .today { margin-left:auto; text-align:right; font-size:13px; color:#cfe0f3; white-space:nowrap; }
+  .today b { display:block; color:var(--yellow); font-size:15px; }
+
+  /* ---------- Layout ---------- */
+  main { max-width:1100px; margin:0 auto; padding:18px 14px 60px; }
+  .tabs {
+    display:flex; gap:6px; background:var(--card); padding:6px; border-radius:999px; box-shadow:var(--shadow);
+    max-width:460px; margin:-34px auto 18px; position:relative; z-index:2; border:1px solid var(--line);
+  }
+  .tabs button {
+    flex:1; padding:11px 10px; border:0; background:transparent; font:inherit; font-weight:600; color:var(--muted);
+    border-radius:999px; cursor:pointer; transition:.2s;
+  }
+  .tabs button.on { background:var(--navy); color:#fff; box-shadow:0 4px 12px rgba(14,34,56,.3); }
+  .tabs button.on span { color:var(--yellow); }
+
+  section { display:none; animation:fade .25s ease; }
   section.on { display:block; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
-  label { display:block; font-size:14px; font-weight:600; margin-bottom:4px; }
-  input, select { width:100%; padding:10px; font:inherit; border:1px solid #999; border-radius:6px; background:#fff; }
-  .actions { margin-top:16px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
-  .btn { background:#000; color:#fff; border:0; padding:11px 22px; font:inherit; font-weight:700; border-radius:8px; cursor:pointer; }
-  .btn:disabled { opacity:.5; }
-  .btn.alt { background:#fff; color:#000; border:1px solid #000; }
-  #msg { font-weight:600; }
-  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin:14px 0; }
-  .card { border:1px solid var(--line); border-left:6px solid var(--y); border-radius:8px; padding:12px; background:#fffef0; }
-  .card b { display:block; font-size:26px; }
-  .card span { font-size:13px; color:#555; }
-  .wrap { overflow-x:auto; }
-  table { border-collapse:collapse; width:100%; font-size:14px; min-width:640px; }
-  th { background:var(--y); border:1px solid #888; padding:8px; }
-  td { border:1px solid #bbb; padding:7px; text-align:center; }
-  h3 { margin:18px 0 8px; }
+  @keyframes fade { from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none} }
+
+  .panel { background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:20px; border:1px solid var(--line); }
+  .panel h2 { margin:0 0 14px; font-size:18px; display:flex; align-items:center; gap:8px; }
+  .panel h2::before { content:""; width:6px; height:22px; border-radius:3px; background:var(--yellow); }
+  .fieldset { margin-bottom:18px; }
+  .fieldset > .legend { font-size:13px; font-weight:700; color:var(--legend); text-transform:uppercase; letter-spacing:.5px; margin-bottom:10px; }
+
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; }
+  label { display:block; font-size:14px; font-weight:600; margin-bottom:5px; color:var(--label); }
+  input, select {
+    width:100%; padding:12px 13px; font:inherit; color:var(--ink); background-color:var(--field);
+    border:1.5px solid var(--line); border-radius:12px; outline:none; transition:.15s; appearance:none; -webkit-appearance:none;
+  }
+  select { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2364748b' stroke-width='2'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center; padding-right:36px; }
+  input:focus, select:focus { border-color:var(--focus); background-color:var(--field-focus); box-shadow:0 0 0 4px rgba(23,58,94,.12); }
+  input:disabled { opacity:.55; cursor:not-allowed; }
+
+  .actions { margin-top:20px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .btn {
+    border:0; padding:13px 26px; font:inherit; font-weight:700; border-radius:12px; cursor:pointer; transition:.15s;
+    background:var(--yellow); color:#1b1b1b; box-shadow:0 6px 16px rgba(255,212,0,.45);
+  }
+  .btn:hover { transform:translateY(-1px); }
+  .btn:active { transform:translateY(1px); }
+  .btn:disabled { opacity:.6; cursor:wait; transform:none; }
+  .btn.alt { background:var(--btn-alt); color:var(--btn-alt-ink); border:1.5px solid var(--line); box-shadow:none; }
+  #msg { font-weight:600; font-size:15px; }
+
+  /* ---------- Summary ---------- */
+  .filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; align-items:end; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin:18px 0; }
+  .stat {
+    border-radius:var(--radius); padding:16px 18px; color:#fff; position:relative; overflow:hidden; box-shadow:var(--shadow);
+  }
+  .stat::after { content:attr(data-icon); position:absolute; right:12px; bottom:-8px; font-size:54px; opacity:.18; }
+  .stat b { display:block; font-size:34px; line-height:1.1; }
+  .stat span { font-size:14px; opacity:.92; }
+  .s1 { background:linear-gradient(135deg,#173a5e,#2b6cb0); }
+  .s2 { background:linear-gradient(135deg,#c62828,#ef5350); }
+  .s3 { background:linear-gradient(135deg,#0f766e,#14b8a6); }
+  .s4 { background:linear-gradient(135deg,#b7791f,#f6ad2c); }
+
+  h3.sub { margin:22px 0 10px; font-size:17px; display:flex; align-items:center; gap:8px; }
+  h3.sub::before { content:""; width:6px; height:20px; border-radius:3px; background:var(--yellow); }
+  .wrap { overflow-x:auto; border-radius:12px; border:1px solid var(--line); }
+  table { border-collapse:collapse; width:100%; font-size:14.5px; background:var(--card); }
+  th { background:var(--navy); color:#fff; padding:11px 10px; font-weight:600; white-space:nowrap; text-align:center; }
+  th:first-child { background:var(--navy); }
+  td { padding:10px; text-align:center; border-top:1px solid var(--line); }
+  tbody tr:nth-child(even) { background:var(--row-alt); }
+  tbody tr:hover { background:var(--hover); }
+  .pill { display:inline-block; padding:2px 12px; border-radius:999px; font-weight:700; font-size:13px; }
+  .pill.bad { background:var(--pill-bad-bg); color:var(--bad); }
+  .pill.good { background:var(--pill-good-bg); color:var(--ok); }
+  .theme-btn {
+    width:44px; height:44px; border-radius:50%; border:1.5px solid rgba(255,255,255,.35); background:rgba(255,255,255,.12);
+    color:#fff; font-size:21px; line-height:1; cursor:pointer; flex-shrink:0; transition:.2s;
+  }
+  .theme-btn:hover { background:rgba(255,212,0,.25); border-color:var(--yellow); transform:rotate(15deg); }
   .bad { color:var(--bad); font-weight:700; } .good { color:var(--ok); font-weight:700; }
-  .filters { display:flex; gap:10px; flex-wrap:wrap; align-items:end; }
-  .filters div { min-width:160px; }
+  .empty { padding:26px; color:var(--muted); text-align:center; }
+
+  footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 30px; }
+
+  /* ---------- Toast ---------- */
+  #toast {
+    position:fixed; left:50%; bottom:24px; transform:translate(-50%,120px); background:var(--navy); color:#fff;
+    padding:13px 22px; border-radius:999px; box-shadow:0 10px 30px rgba(0,0,0,.3); font-weight:600; transition:.3s; z-index:50;
+    max-width:90vw; text-align:center;
+  }
+  #toast.show { transform:translate(-50%,0); }
+  #toast.err { background:var(--bad); }
+
+  /* ---------- Mobile ---------- */
+  @media (max-width:720px) {
+    .head-in { flex-wrap:wrap; padding:14px; gap:12px; }
+    .head-text h1 { font-size:18px; }
+    .today { margin-left:0; text-align:left; width:100%; display:flex; gap:8px; align-items:baseline; }
+    .today b { display:inline; }
+    .panel { padding:16px; }
+    .btn { flex:1; text-align:center; }
+    .stat b { font-size:28px; }
+    .cards { grid-template-columns:1fr 1fr; gap:10px; }
+    .stat { padding:13px; }
+
+    /* এন্ট্রির টেবিল মোবাইলে কার্ড আকারে */
+    #rowTable, #rowTable tbody, #rowTable tr, #rowTable td { display:block; width:100%; }
+    #rowTable thead { display:none; }
+    #rowTable { background:transparent; }
+    #rowTable tr {
+      background:var(--card); border:1px solid var(--line); border-left:5px solid var(--yellow); border-radius:14px;
+      margin-bottom:12px; padding:6px 12px; box-shadow:0 3px 10px rgba(14,34,56,.06);
+    }
+    #rowTable tbody tr:nth-child(even), #rowTable tbody tr:hover { background:var(--card); }
+    .theme-btn { position:absolute; top:12px; right:12px; width:40px; height:40px; font-size:19px; }
+    .head-text { padding-right:46px; }
+    #rowTable td { border:0; border-bottom:1px dashed var(--line); text-align:right; padding:7px 0; display:flex; justify-content:space-between; gap:12px; }
+    #rowTable td:last-child { border-bottom:0; }
+    #rowTable td::before { content:attr(data-label); font-weight:600; color:var(--muted); text-align:left; flex-shrink:0; }
+    .wrap:has(#rowTable) { border:0; overflow:visible; }
+  }
 </style>
 </head>
 <body>
-<header>ওয়্যারহাউজ পারসোনাল মনিটরিং রিপোর্ট</header>
-<nav>
-  <button id="tab1" class="on" onclick="showTab(1)">ডাটা এন্ট্রি</button>
-  <button id="tab2" onclick="showTab(2)">সামারি / প্রিভিউ</button>
-</nav>
+
+<header>
+  <div class="head-in">
+    <div class="logo-box">
+      <img id="logoImg" alt="Modina Auto Parts Ltd"
+           onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+      <span class="logo-fallback">Modina Auto Parts</span>
+    </div>
+    <div class="head-text">
+      <h1>ওয়্যারহাউজ পারসোনাল মনিটরিং রিপোর্ট</h1>
+      <p>মাল মিলানো, ডেলিভারি ও ভুলের দৈনিক হিসাব</p>
+    </div>
+    <div class="today"><span>আজকের তারিখ</span><b id="todayTxt"></b></div>
+    <button type="button" class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="ডার্ক / লাইট মোড" aria-label="ডার্ক বা লাইট মোড পরিবর্তন">☾</button>
+  </div>
+</header>
+
 <main>
+  <div class="tabs">
+    <button id="tab1" class="on" onclick="showTab(1)"><span>✎</span> ডাটা এন্ট্রি</button>
+    <button id="tab2" onclick="showTab(2)"><span>▦</span> সামারি / প্রিভিউ</button>
+  </div>
+
   <!-- ডাটা এন্ট্রি -->
   <section id="s1" class="on">
-    <form id="f">
-      <div class="grid">
-        <div><label>তারিখ</label><input type="date" id="date" required></div>
-        <div><label>টীমের নাম</label><input id="team" required placeholder="যেমন: আজিজুল" list="teams"></div>
-        <div><label>মাল পাড়া ও মাল মিলানো কর্মী</label><input id="workers" required placeholder="যেমন: রনি-তাহিদ"></div>
-        <div><label>যে পার্টির মাল মিলানো হয়েছে</label><input id="party" required placeholder="যেমন: মা অটো-ঢাকা"></div>
-        <div><label>কত কার্টুন মাল u-1</label><input id="u1" placeholder="যেমন: ৩/০-১/২"></div>
-        <div><label>কত কার্টুন মাল u-2</label><input id="u2" placeholder="যেমন: ৩/০-১/৩"></div>
-        <div><label>কত কার্টুন মাল RN-Road</label><input id="u3" placeholder="যেমন: ৩/০-১/৪"></div>
-        <div><label>মাল ডেলিভারি সম্পন্ন</label>
-          <select id="delivered"><option>হ্যা</option><option>না</option></select></div>
-        <div><label>ভুল আছে কিনা</label>
-          <select id="hasError" onchange="toggleErr()"><option>না</option><option>হ্যা</option></select></div>
-        <div><label>ভুলের সংখ্যা</label><input type="number" id="errors" min="0" value="0" disabled></div>
-        <div id="passWrap" style="display:none"><label>পাসকোড</label><input type="password" id="passcode"></div>
+    <form id="f" class="panel">
+      <h2>নতুন এন্ট্রি</h2>
+
+      <div class="fieldset">
+        <div class="legend">সাধারণ তথ্য</div>
+        <div class="grid">
+          <div><label>তারিখ</label><input type="date" id="date" required></div>
+          <div><label>টীমের নাম</label><input id="team" required placeholder="যেমন: আজিজুল" list="teams"></div>
+          <div><label>মাল পাড়া ও মাল মিলানো কর্মী</label><input id="workers" required placeholder="যেমন: রনি-তাহিদ"></div>
+          <div><label>যে পার্টির মাল মিলানো হয়েছে</label><input id="party" required placeholder="যেমন: মা অটো-ঢাকা"></div>
+        </div>
       </div>
+
+      <div class="fieldset">
+        <div class="legend">কার্টুনের হিসাব</div>
+        <div class="grid">
+          <div><label>কত কার্টুন মাল u-1</label><input id="u1" placeholder="যেমন: ৩/০-১/২"></div>
+          <div><label>কত কার্টুন মাল u-2</label><input id="u2" placeholder="যেমন: ৩/০-১/৩"></div>
+          <div><label>কত কার্টুন মাল RN-Road</label><input id="u3" placeholder="যেমন: ৩/০-১/৪"></div>
+        </div>
+      </div>
+
+      <div class="fieldset">
+        <div class="legend">ডেলিভারি ও ভুল</div>
+        <div class="grid">
+          <div><label>মাল ডেলিভারি সম্পন্ন</label>
+            <select id="delivered"><option>হ্যা</option><option>না</option></select></div>
+          <div><label>ভুল আছে কিনা</label>
+            <select id="hasError" onchange="toggleErr()"><option>না</option><option>হ্যা</option></select></div>
+          <div><label>ভুলের সংখ্যা</label><input type="number" id="errors" min="0" value="0" disabled></div>
+          <div id="passWrap" style="display:none"><label>পাসকোড</label><input type="password" id="passcode" autocomplete="off" placeholder="পাসকোড লিখুন"></div>
+        </div>
+      </div>
+
       <datalist id="teams"></datalist>
       <div class="actions">
-        <button class="btn" id="saveBtn" type="submit">সংরক্ষণ করুন</button>
+        <button class="btn" id="saveBtn" type="submit">✔ সংরক্ষণ করুন</button>
         <button class="btn alt" type="reset" onclick="setTimeout(initForm,0)">ফর্ম খালি করুন</button>
         <span id="msg"></span>
       </div>
@@ -73,39 +250,51 @@
 
   <!-- সামারি -->
   <section id="s2">
-    <div class="filters">
-      <div><label>শুরুর তারিখ</label><input type="date" id="from" onchange="render()"></div>
-      <div><label>শেষ তারিখ</label><input type="date" id="to" onchange="render()"></div>
-      <div><label>টীম</label><select id="teamFilter" onchange="render()"><option value="">সব টীম</option></select></div>
-      <button class="btn alt" onclick="loadData()">রিফ্রেশ</button>
+    <div class="panel">
+      <h2>ফিল্টার</h2>
+      <div class="filters">
+        <div><label>শুরুর তারিখ</label><input type="date" id="from" onchange="render()"></div>
+        <div><label>শেষ তারিখ</label><input type="date" id="to" onchange="render()"></div>
+        <div><label>টীম</label><select id="teamFilter" onchange="render()"><option value="">সব টীম</option></select></div>
+        <div><button class="btn alt" style="width:100%" onclick="loadData()">↻ রিফ্রেশ</button></div>
+      </div>
     </div>
+
     <div class="cards">
-      <div class="card"><b id="cParties">0</b><span>সর্বমোট মিলানো পার্টি</span></div>
-      <div class="card"><b id="cErrors">0</b><span>সর্বমোট ভুলের সংখ্যা</span></div>
-      <div class="card"><b id="cTeams">0</b><span>টীম সংখ্যা</span></div>
-      <div class="card"><b id="cRate">0%</b><span>ভুলের হার (পার্টি প্রতি)</span></div>
+      <div class="stat s1" data-icon="📦"><b id="cParties">০</b><span>সর্বমোট মিলানো পার্টি</span></div>
+      <div class="stat s2" data-icon="⚠"><b id="cErrors">০</b><span>সর্বমোট ভুলের সংখ্যা</span></div>
+      <div class="stat s3" data-icon="👥"><b id="cTeams">০</b><span>টীম সংখ্যা</span></div>
+      <div class="stat s4" data-icon="%"><b id="cRate">০%</b><span>ভুলের হার (পার্টি প্রতি)</span></div>
     </div>
-    <h3>টীমভিত্তিক সারাংশ</h3>
-    <div class="wrap"><table>
-      <thead><tr><th>টীমের নাম</th><th>টীমের সর্বমোট মাল মিলানো পার্টির সংখ্যা</th><th>সর্বমোট ভুলের সংখ্যা</th></tr></thead>
-      <tbody id="teamBody"></tbody>
-    </table></div>
-    <h3>সব এন্ট্রি</h3>
-    <div class="wrap"><table>
-      <thead><tr>
-        <th>ক্রমিক নং</th><th>তারিখ</th><th>টীম</th><th>কর্মী</th><th>পার্টি</th>
-        <th>u-1</th><th>u-2</th><th>RN-Road</th><th>ডেলিভারি সম্পন্ন</th><th>ভুল আছে কিনা</th><th>ভুলের সংখ্যা</th>
-      </tr></thead>
-      <tbody id="rowBody"></tbody>
-    </table></div>
+
+    <div class="panel">
+      <h3 class="sub" style="margin-top:0">টীমভিত্তিক সারাংশ</h3>
+      <div class="wrap"><table>
+        <thead><tr><th>টীমের নাম</th><th>সর্বমোট মাল মিলানো পার্টির সংখ্যা</th><th>সর্বমোট ভুলের সংখ্যা</th></tr></thead>
+        <tbody id="teamBody"></tbody>
+      </table></div>
+
+      <h3 class="sub">সব এন্ট্রি</h3>
+      <div class="wrap"><table id="rowTable">
+        <thead><tr>
+          <th>ক্রমিক নং</th><th>তারিখ</th><th>টীম</th><th>কর্মী</th><th>পার্টি</th>
+          <th>u-1</th><th>u-2</th><th>RN-Road</th><th>ডেলিভারি সম্পন্ন</th><th>ভুল আছে কিনা</th><th>ভুলের সংখ্যা</th>
+        </tr></thead>
+        <tbody id="rowBody"></tbody>
+      </table></div>
+    </div>
   </section>
 </main>
 
+<footer>© Modina Auto Parts Ltd · ওয়্যারহাউজ মনিটরিং</footer>
+<div id="toast"></div>
+
 <script>
-// ===== সেটিংস: Apps Script Web App URL এখানে বসান =====
+// ===== সেটিংস =====
 const API_URL = 'https://script.google.com/macros/s/AKfycbw0As8x1Bi7wYFiQLG8vYpOEbLua4GagsWTlA1B0Ip_VC-OmoVZhXrRElVDbMInahjH/exec';
-const USE_PASSCODE = true; // Code.gs-এ PASSCODE দিলে এটি true করুন
-// =======================================================
+const USE_PASSCODE = true; // Code.gs-এ PASSCODE দিলে true রাখুন
+const LOGO_URL = 'https://modinaautopartsltd.com/_next/static/media/logo.40df2f61.svg'; // লোগো বদলাতে শুধু এই লিংক বদলান
+// ==================
 
 let rows = [];
 const $ = id => document.getElementById(id);
@@ -113,12 +302,19 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const bnDigits = '০১২৩৪৫৬৭৮৯';
 const toBn = n => String(n).replace(/\d/g, d => bnDigits[d]);
 const num = v => Number(String(v).replace(/[০-৯]/g, d => bnDigits.indexOf(d))) || 0;
-const fmtDate = d => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d); return m ? `${m[3]}/${m[2]}/${m[1]}` : d; };
+const fmtDate = d => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d); return m ? toBn(`${m[3]}/${m[2]}/${m[1]}`) : d; };
 const isoDate = d => { const m = /^(\d{4}-\d{2}-\d{2})/.exec(d); return m ? m[1] : ''; };
+
+let toastTimer;
+function toast(text, isErr) {
+  const t = $('toast'); t.textContent = text; t.className = 'show' + (isErr ? ' err' : '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = '', 3200);
+}
 
 function showTab(n) {
   [1,2].forEach(i => { $('s'+i).classList.toggle('on', i===n); $('tab'+i).classList.toggle('on', i===n); });
   if (n === 2) loadData();
+  window.scrollTo({ top:0, behavior:'smooth' });
 }
 function initForm() {
   const t = new Date(); t.setMinutes(t.getMinutes() - t.getTimezoneOffset());
@@ -132,7 +328,7 @@ function toggleErr() {
   $('errors').value = yes ? Math.max(num($('errors').value), 1) : 0;
 }
 function configured() {
-  if (API_URL.startsWith('PASTE')) { alert('প্রথমে index.html-এ API_URL বসান।'); return false; }
+  if (API_URL.startsWith('PASTE')) { toast('প্রথমে index.html-এ API_URL বসান', true); return false; }
   return true;
 }
 
@@ -151,11 +347,12 @@ $('f').addEventListener('submit', async e => {
     const r = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body) });
     const j = await r.json();
     if (!j.ok) throw new Error(j.error || 'সমস্যা হয়েছে');
-    msg.className = 'good'; msg.textContent = 'সংরক্ষণ হয়েছে ✔ (ক্রমিক নং ' + toBn(j.id) + ')';
+    msg.textContent = '';
+    toast('সংরক্ষণ হয়েছে ✔ (ক্রমিক নং ' + toBn(j.id) + ')');
     ['party','u1','u2','u3'].forEach(i => $(i).value = '');
     $('hasError').value = 'না'; toggleErr();
   } catch (err) {
-    msg.className = 'bad'; msg.textContent = 'ব্যর্থ: ' + err.message;
+    msg.textContent = ''; toast('ব্যর্থ: ' + err.message, true);
   } finally { btn.disabled = false; }
 });
 
@@ -170,7 +367,7 @@ async function loadData() {
     const cur = $('teamFilter').value;
     $('teamFilter').innerHTML = '<option value="">সব টীম</option>' + names.map(n => `<option ${n===cur?'selected':''}>${esc(n)}</option>`).join('');
     render();
-  } catch (err) { alert('ডাটা আনা যায়নি: ' + err.message); }
+  } catch (err) { toast('ডাটা আনা যায়নি: ' + err.message, true); }
 }
 
 function render() {
@@ -191,15 +388,47 @@ function render() {
   $('cTeams').textContent = toBn(Object.keys(byTeam).length);
   $('cRate').textContent = toBn(P ? Math.round(E / P * 100) : 0) + '%';
   $('teamBody').innerHTML = Object.entries(byTeam).map(([t, v]) =>
-    `<tr><td>${esc(t)}</td><td>${toBn(v.p)}</td><td class="${v.e ? 'bad' : 'good'}">${toBn(v.e)}</td></tr>`
-  ).join('') || '<tr><td colspan="3">কোনো ডাটা নেই</td></tr>';
+    `<tr><td><b>${esc(t)}</b></td><td>${toBn(v.p)}</td><td><span class="pill ${v.e ? 'bad' : 'good'}">${toBn(v.e)}</span></td></tr>`
+  ).join('') || '<tr><td colspan="3" class="empty">কোনো ডাটা নেই</td></tr>';
   $('rowBody').innerHTML = list.slice().reverse().map(r =>
-    `<tr><td>${esc(r.id)}</td><td>${esc(fmtDate(r.date))}</td><td>${esc(r.team)}</td><td>${esc(r.workers)}</td><td>${esc(r.party)}</td>
-     <td>${esc(r.u1)}</td><td>${esc(r.u2)}</td><td>${esc(r.u3)}</td><td>${esc(r.delivered)}</td>
-     <td class="${r.hasError==='হ্যা'?'bad':'good'}">${esc(r.hasError)}</td><td>${esc(r.errors)}</td></tr>`
-  ).join('') || '<tr><td colspan="11">কোনো ডাটা নেই</td></tr>';
+    `<tr>
+      <td data-label="ক্রমিক নং">${esc(toBn(r.id))}</td>
+      <td data-label="তারিখ">${esc(fmtDate(r.date))}</td>
+      <td data-label="টীম"><b>${esc(r.team)}</b></td>
+      <td data-label="কর্মী">${esc(r.workers)}</td>
+      <td data-label="পার্টি">${esc(r.party)}</td>
+      <td data-label="u-1">${esc(r.u1)}</td>
+      <td data-label="u-2">${esc(r.u2)}</td>
+      <td data-label="RN-Road">${esc(r.u3)}</td>
+      <td data-label="ডেলিভারি সম্পন্ন">${esc(r.delivered)}</td>
+      <td data-label="ভুল আছে কিনা"><span class="pill ${r.hasError==='হ্যা'?'bad':'good'}">${esc(r.hasError)}</span></td>
+      <td data-label="ভুলের সংখ্যা">${esc(toBn(r.errors))}</td>
+    </tr>`
+  ).join('') || '<tr><td colspan="11" class="empty">কোনো ডাটা নেই</td></tr>';
 }
 
+// ---- লোগো (লিংক থেকে লোড) ----
+$('logoImg').src = LOGO_URL;
+
+// ---- ডার্ক / লাইট মোড ----
+function applyTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  $('themeBtn').textContent = t === 'dark' ? '☀' : '☾';
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', t === 'dark' ? '#0a1320' : '#0e2238');
+}
+function toggleTheme() {
+  const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  applyTheme(t);
+  try { localStorage.setItem('theme', t); } catch (e) {}
+}
+(function initTheme() {
+  let t = null;
+  try { t = localStorage.getItem('theme'); } catch (e) {}
+  if (!t) t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  applyTheme(t);
+})();
+
+$('todayTxt').textContent = new Date().toLocaleDateString('bn-BD', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
 initForm();
 </script>
 </body>
