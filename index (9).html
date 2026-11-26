@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ওয়্যারহাউজ পারসোনাল মনিটরিং</title>
+<style>
+  :root { --y:#ffee00; --ink:#1b1b1b; --line:#d8d8d8; --bg:#f6f6f2; --ok:#1a7f37; --bad:#c62828; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Noto Sans Bengali","Kalpurush",system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--y); padding:14px 16px; text-align:center; font-size:20px; font-weight:700; border-bottom:2px solid #000; }
+  nav { display:flex; gap:8px; padding:12px 16px 0; max-width:1100px; margin:0 auto; }
+  nav button { flex:1; padding:10px; font:inherit; font-weight:600; border:1px solid #000; background:#fff; border-radius:8px 8px 0 0; cursor:pointer; }
+  nav button.on { background:var(--y); }
+  main { max-width:1100px; margin:0 auto; padding:16px; }
+  section { display:none; background:#fff; border:1px solid var(--line); border-radius:0 0 10px 10px; padding:16px; }
+  section.on { display:block; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+  label { display:block; font-size:14px; font-weight:600; margin-bottom:4px; }
+  input, select { width:100%; padding:10px; font:inherit; border:1px solid #999; border-radius:6px; background:#fff; }
+  .actions { margin-top:16px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .btn { background:#000; color:#fff; border:0; padding:11px 22px; font:inherit; font-weight:700; border-radius:8px; cursor:pointer; }
+  .btn:disabled { opacity:.5; }
+  .btn.alt { background:#fff; color:#000; border:1px solid #000; }
+  #msg { font-weight:600; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin:14px 0; }
+  .card { border:1px solid var(--line); border-left:6px solid var(--y); border-radius:8px; padding:12px; background:#fffef0; }
+  .card b { display:block; font-size:26px; }
+  .card span { font-size:13px; color:#555; }
+  .wrap { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:14px; min-width:640px; }
+  th { background:var(--y); border:1px solid #888; padding:8px; }
+  td { border:1px solid #bbb; padding:7px; text-align:center; }
+  h3 { margin:18px 0 8px; }
+  .bad { color:var(--bad); font-weight:700; } .good { color:var(--ok); font-weight:700; }
+  .filters { display:flex; gap:10px; flex-wrap:wrap; align-items:end; }
+  .filters div { min-width:160px; }
+</style>
+</head>
+<body>
+<header>ওয়্যারহাউজ পারসোনাল মনিটরিং রিপোর্ট</header>
+<nav>
+  <button id="tab1" class="on" onclick="showTab(1)">ডাটা এন্ট্রি</button>
+  <button id="tab2" onclick="showTab(2)">সামারি / প্রিভিউ</button>
+</nav>
+<main>
+  <!-- ডাটা এন্ট্রি -->
+  <section id="s1" class="on">
+    <form id="f">
+      <div class="grid">
+        <div><label>তারিখ</label><input type="date" id="date" required></div>
+        <div><label>টীমের নাম</label><input id="team" required placeholder="যেমন: আজিজুল" list="teams"></div>
+        <div><label>মাল পাড়া ও মাল মিলানো কর্মী</label><input id="workers" required placeholder="যেমন: রনি-তাহিদ"></div>
+        <div><label>যে পার্টির মাল মিলানো হয়েছে</label><input id="party" required placeholder="যেমন: মা অটো-ঢাকা"></div>
+        <div><label>কত কার্টুন মাল u-1</label><input id="u1" placeholder="যেমন: ৩/০-১/২"></div>
+        <div><label>কত কার্টুন মাল u-2</label><input id="u2" placeholder="যেমন: ৩/০-১/৩"></div>
+        <div><label>কত কার্টুন মাল RN-Road</label><input id="u3" placeholder="যেমন: ৩/০-১/৪"></div>
+        <div><label>মাল ডেলিভারি সম্পন্ন</label>
+          <select id="delivered"><option>হ্যা</option><option>না</option></select></div>
+        <div><label>ভুল আছে কিনা</label>
+          <select id="hasError" onchange="toggleErr()"><option>না</option><option>হ্যা</option></select></div>
+        <div><label>ভুলের সংখ্যা</label><input type="number" id="errors" min="0" value="0" disabled></div>
+        <div id="passWrap" style="display:none"><label>পাসকোড</label><input type="password" id="passcode"></div>
+      </div>
+      <datalist id="teams"></datalist>
+      <div class="actions">
+        <button class="btn" id="saveBtn" type="submit">সংরক্ষণ করুন</button>
+        <button class="btn alt" type="reset" onclick="setTimeout(initForm,0)">ফর্ম খালি করুন</button>
+        <span id="msg"></span>
+      </div>
+    </form>
+  </section>
+
+  <!-- সামারি -->
+  <section id="s2">
+    <div class="filters">
+      <div><label>শুরুর তারিখ</label><input type="date" id="from" onchange="render()"></div>
+      <div><label>শেষ তারিখ</label><input type="date" id="to" onchange="render()"></div>
+      <div><label>টীম</label><select id="teamFilter" onchange="render()"><option value="">সব টীম</option></select></div>
+      <button class="btn alt" onclick="loadData()">রিফ্রেশ</button>
+    </div>
+    <div class="cards">
+      <div class="card"><b id="cParties">0</b><span>সর্বমোট মিলানো পার্টি</span></div>
+      <div class="card"><b id="cErrors">0</b><span>সর্বমোট ভুলের সংখ্যা</span></div>
+      <div class="card"><b id="cTeams">0</b><span>টীম সংখ্যা</span></div>
+      <div class="card"><b id="cRate">0%</b><span>ভুলের হার (পার্টি প্রতি)</span></div>
+    </div>
+    <h3>টীমভিত্তিক সারাংশ</h3>
+    <div class="wrap"><table>
+      <thead><tr><th>টীমের নাম</th><th>টীমের সর্বমোট মাল মিলানো পার্টির সংখ্যা</th><th>সর্বমোট ভুলের সংখ্যা</th></tr></thead>
+      <tbody id="teamBody"></tbody>
+    </table></div>
+    <h3>সব এন্ট্রি</h3>
+    <div class="wrap"><table>
+      <thead><tr>
+        <th>ক্রমিক নং</th><th>তারিখ</th><th>টীম</th><th>কর্মী</th><th>পার্টি</th>
+        <th>u-1</th><th>u-2</th><th>RN-Road</th><th>ডেলিভারি সম্পন্ন</th><th>ভুল আছে কিনা</th><th>ভুলের সংখ্যা</th>
+      </tr></thead>
+      <tbody id="rowBody"></tbody>
+    </table></div>
+  </section>
+</main>
+
+<script>
+// ===== সেটিংস: Apps Script Web App URL এখানে বসান =====
+const API_URL = 'https://script.google.com/macros/s/AKfycbw0As8x1Bi7wYFiQLG8vYpOEbLua4GagsWTlA1B0Ip_VC-OmoVZhXrRElVDbMInahjH/exec';
+const USE_PASSCODE = true; // Code.gs-এ PASSCODE দিলে এটি true করুন
+// =======================================================
+
+let rows = [];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const bnDigits = '০১২৩৪৫৬৭৮৯';
+const toBn = n => String(n).replace(/\d/g, d => bnDigits[d]);
+const num = v => Number(String(v).replace(/[০-৯]/g, d => bnDigits.indexOf(d))) || 0;
+const fmtDate = d => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d); return m ? `${m[3]}/${m[2]}/${m[1]}` : d; };
+const isoDate = d => { const m = /^(\d{4}-\d{2}-\d{2})/.exec(d); return m ? m[1] : ''; };
+
+function showTab(n) {
+  [1,2].forEach(i => { $('s'+i).classList.toggle('on', i===n); $('tab'+i).classList.toggle('on', i===n); });
+  if (n === 2) loadData();
+}
+function initForm() {
+  const t = new Date(); t.setMinutes(t.getMinutes() - t.getTimezoneOffset());
+  $('date').value = t.toISOString().slice(0,10);
+  toggleErr();
+  $('passWrap').style.display = USE_PASSCODE ? 'block' : 'none';
+}
+function toggleErr() {
+  const yes = $('hasError').value === 'হ্যা';
+  $('errors').disabled = !yes;
+  $('errors').value = yes ? Math.max(num($('errors').value), 1) : 0;
+}
+function configured() {
+  if (API_URL.startsWith('PASTE')) { alert('প্রথমে index.html-এ API_URL বসান।'); return false; }
+  return true;
+}
+
+$('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!configured()) return;
+  const btn = $('saveBtn'), msg = $('msg');
+  btn.disabled = true; msg.className = ''; msg.textContent = 'সংরক্ষণ হচ্ছে...';
+  const body = {
+    date: $('date').value, team: $('team').value.trim(), workers: $('workers').value.trim(),
+    party: $('party').value.trim(), u1: $('u1').value.trim(), u2: $('u2').value.trim(), u3: $('u3').value.trim(),
+    delivered: $('delivered').value, hasError: $('hasError').value, errors: $('errors').value,
+    passcode: USE_PASSCODE ? $('passcode').value : ''
+  };
+  try {
+    const r = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'সমস্যা হয়েছে');
+    msg.className = 'good'; msg.textContent = 'সংরক্ষণ হয়েছে ✔ (ক্রমিক নং ' + toBn(j.id) + ')';
+    ['party','u1','u2','u3'].forEach(i => $(i).value = '');
+    $('hasError').value = 'না'; toggleErr();
+  } catch (err) {
+    msg.className = 'bad'; msg.textContent = 'ব্যর্থ: ' + err.message;
+  } finally { btn.disabled = false; }
+});
+
+async function loadData() {
+  if (!configured()) return;
+  try {
+    const r = await fetch(API_URL);
+    const j = await r.json();
+    rows = j.rows || [];
+    const names = [...new Set(rows.map(x => x.team).filter(Boolean))].sort();
+    $('teams').innerHTML = names.map(n => `<option value="${esc(n)}">`).join('');
+    const cur = $('teamFilter').value;
+    $('teamFilter').innerHTML = '<option value="">সব টীম</option>' + names.map(n => `<option ${n===cur?'selected':''}>${esc(n)}</option>`).join('');
+    render();
+  } catch (err) { alert('ডাটা আনা যায়নি: ' + err.message); }
+}
+
+function render() {
+  const from = $('from').value, to = $('to').value, tf = $('teamFilter').value;
+  const list = rows.filter(r => {
+    const d = isoDate(r.date);
+    return (!from || d >= from) && (!to || d <= to) && (!tf || r.team === tf);
+  });
+  const byTeam = {};
+  let P = 0, E = 0;
+  list.forEach(r => {
+    const p = num(r.parties) || 1, e = num(r.errors);
+    P += p; E += e;
+    (byTeam[r.team] ||= { p:0, e:0 }); byTeam[r.team].p += p; byTeam[r.team].e += e;
+  });
+  $('cParties').textContent = toBn(P);
+  $('cErrors').textContent = toBn(E);
+  $('cTeams').textContent = toBn(Object.keys(byTeam).length);
+  $('cRate').textContent = toBn(P ? Math.round(E / P * 100) : 0) + '%';
+  $('teamBody').innerHTML = Object.entries(byTeam).map(([t, v]) =>
+    `<tr><td>${esc(t)}</td><td>${toBn(v.p)}</td><td class="${v.e ? 'bad' : 'good'}">${toBn(v.e)}</td></tr>`
+  ).join('') || '<tr><td colspan="3">কোনো ডাটা নেই</td></tr>';
+  $('rowBody').innerHTML = list.slice().reverse().map(r =>
+    `<tr><td>${esc(r.id)}</td><td>${esc(fmtDate(r.date))}</td><td>${esc(r.team)}</td><td>${esc(r.workers)}</td><td>${esc(r.party)}</td>
+     <td>${esc(r.u1)}</td><td>${esc(r.u2)}</td><td>${esc(r.u3)}</td><td>${esc(r.delivered)}</td>
+     <td class="${r.hasError==='হ্যা'?'bad':'good'}">${esc(r.hasError)}</td><td>${esc(r.errors)}</td></tr>`
+  ).join('') || '<tr><td colspan="11">কোনো ডাটা নেই</td></tr>';
+}
+
+initForm();
+</script>
+</body>
+</html>
