@@ -117,6 +117,7 @@
   .s2 { background:linear-gradient(135deg,#c62828,#ef5350); }
   .s3 { background:linear-gradient(135deg,#0f766e,#14b8a6); }
   .s4 { background:linear-gradient(135deg,#b7791f,#f6ad2c); }
+  .s5 { background:linear-gradient(135deg,#5b21b6,#8b5cf6); }
 
   h3.sub { margin:22px 0 10px; font-size:17px; display:flex; align-items:center; gap:8px; }
   h3.sub::before { content:""; width:6px; height:20px; border-radius:3px; background:var(--yellow); }
@@ -256,12 +257,23 @@
         <div><label>শুরুর তারিখ</label><input type="date" id="from" onchange="render()"></div>
         <div><label>শেষ তারিখ</label><input type="date" id="to" onchange="render()"></div>
         <div><label>টীম</label><select id="teamFilter" onchange="render()"><option value="">সব টীম</option></select></div>
+        <div><label>পার্টি</label><select id="partyFilter" onchange="render()"><option value="">সব পার্টি</option></select></div>
+        <div><label>মাল (কার্টুনের স্থান)</label>
+          <select id="typeFilter" onchange="render()">
+            <option value="">সব মাল</option><option value="u1">U-1</option><option value="u2">U-2</option><option value="u3">RN-Road</option>
+          </select></div>
+        <div><label>ভুল আছে কিনা</label>
+          <select id="errFilter" onchange="render()"><option value="">সব</option><option>হ্যা</option><option>না</option></select></div>
+        <div><label>ডেলিভারি সম্পন্ন</label>
+          <select id="delFilter" onchange="render()"><option value="">সব</option><option>হ্যা</option><option>না</option></select></div>
+        <div><button class="btn alt" style="width:100%" onclick="clearFilters()">✕ ফিল্টার মুছুন</button></div>
         <div><button class="btn alt" style="width:100%" onclick="loadData()">↻ রিফ্রেশ</button></div>
       </div>
     </div>
 
     <div class="cards">
       <div class="stat s1" data-icon="📦"><b id="cParties">০</b><span>সর্বমোট মিলানো পার্টি</span></div>
+      <div class="stat s5" data-icon="🧰"><b id="cCartons">০</b><span>মোট কার্টুন সংখ্যা</span></div>
       <div class="stat s2" data-icon="⚠"><b id="cErrors">০</b><span>সর্বমোট ভুলের সংখ্যা</span></div>
       <div class="stat s3" data-icon="👥"><b id="cTeams">০</b><span>টীম সংখ্যা</span></div>
       <div class="stat s4" data-icon="%"><b id="cRate">০%</b><span>ভুলের হার (পার্টি প্রতি)</span></div>
@@ -270,7 +282,7 @@
     <div class="panel">
       <h3 class="sub" style="margin-top:0">টীমভিত্তিক সারাংশ</h3>
       <div class="wrap"><table>
-        <thead><tr><th>টীমের নাম</th><th>সর্বমোট মাল মিলানো পার্টির সংখ্যা</th><th>সর্বমোট ভুলের সংখ্যা</th></tr></thead>
+        <thead><tr><th>টীমের নাম</th><th>সর্বমোট মাল মিলানো পার্টির সংখ্যা</th><th>মোট কার্টুন সংখ্যা</th><th>সর্বমোট ভুলের সংখ্যা</th></tr></thead>
         <tbody id="teamBody"></tbody>
       </table></div>
 
@@ -278,7 +290,7 @@
       <div class="wrap"><table id="rowTable">
         <thead><tr>
           <th>ক্রমিক নং</th><th>তারিখ</th><th>টীম</th><th>কর্মী</th><th>পার্টি</th>
-          <th>u-1</th><th>u-2</th><th>RN-Road</th><th>ডেলিভারি সম্পন্ন</th><th>ভুল আছে কিনা</th><th>ভুলের সংখ্যা</th>
+          <th>u-1</th><th>u-2</th><th>RN-Road</th><th>মোট কার্টুন</th><th>ডেলিভারি সম্পন্ন</th><th>ভুল আছে কিনা</th><th>ভুলের সংখ্যা</th>
         </tr></thead>
         <tbody id="rowBody"></tbody>
       </table></div>
@@ -364,32 +376,46 @@ async function loadData() {
     rows = j.rows || [];
     const names = [...new Set(rows.map(x => x.team).filter(Boolean))].sort();
     $('teams').innerHTML = names.map(n => `<option value="${esc(n)}">`).join('');
-    const cur = $('teamFilter').value;
-    $('teamFilter').innerHTML = '<option value="">সব টীম</option>' + names.map(n => `<option ${n===cur?'selected':''}>${esc(n)}</option>`).join('');
+    fillSelect('teamFilter', 'সব টীম', names);
+    fillSelect('partyFilter', 'সব পার্টি', [...new Set(rows.map(x => x.party).filter(Boolean))].sort());
     render();
   } catch (err) { toast('ডাটা আনা যায়নি: ' + err.message, true); }
 }
 
+function fillSelect(id, allLabel, items) {
+  const el = $(id), cur = el.value;
+  el.innerHTML = `<option value="">${allLabel}</option>` + items.map(n => `<option ${n===cur?'selected':''}>${esc(n)}</option>`).join('');
+}
+function clearFilters() {
+  ['from','to','teamFilter','partyFilter','typeFilter','errFilter','delFilter'].forEach(id => $(id).value = '');
+  render();
+}
+
 function render() {
-  const from = $('from').value, to = $('to').value, tf = $('teamFilter').value;
+  const from = $('from').value, to = $('to').value, tf = $('teamFilter').value, pf = $('partyFilter').value;
+  const type = $('typeFilter').value, ef = $('errFilter').value, df = $('delFilter').value;
   const list = rows.filter(r => {
     const d = isoDate(r.date);
-    return (!from || d >= from) && (!to || d <= to) && (!tf || r.team === tf);
+    return (!from || d >= from) && (!to || d <= to)
+      && (!tf || r.team === tf) && (!pf || r.party === pf)
+      && (!type || String(r[type] ?? '').trim() !== '')   // নির্বাচিত মালের (U-1/U-2/RN-Road) কার্টুন লেখা আছে এমন এন্ট্রি
+      && (!ef || r.hasError === ef) && (!df || r.delivered === df);
   });
   const byTeam = {};
-  let P = 0, E = 0;
+  let P = 0, E = 0, C = 0;
   list.forEach(r => {
-    const p = num(r.parties) || 1, e = num(r.errors);
-    P += p; E += e;
-    (byTeam[r.team] ||= { p:0, e:0 }); byTeam[r.team].p += p; byTeam[r.team].e += e;
+    const p = num(r.parties) || 1, e = num(r.errors), c = num(r.cartons);
+    P += p; E += e; C += c;
+    (byTeam[r.team] ||= { p:0, e:0, c:0 }); byTeam[r.team].p += p; byTeam[r.team].e += e; byTeam[r.team].c += c;
   });
+  $('cCartons').textContent = toBn(C);
   $('cParties').textContent = toBn(P);
   $('cErrors').textContent = toBn(E);
   $('cTeams').textContent = toBn(Object.keys(byTeam).length);
   $('cRate').textContent = toBn(P ? Math.round(E / P * 100) : 0) + '%';
   $('teamBody').innerHTML = Object.entries(byTeam).map(([t, v]) =>
-    `<tr><td><b>${esc(t)}</b></td><td>${toBn(v.p)}</td><td><span class="pill ${v.e ? 'bad' : 'good'}">${toBn(v.e)}</span></td></tr>`
-  ).join('') || '<tr><td colspan="3" class="empty">কোনো ডাটা নেই</td></tr>';
+    `<tr><td><b>${esc(t)}</b></td><td>${toBn(v.p)}</td><td>${toBn(v.c)}</td><td><span class="pill ${v.e ? 'bad' : 'good'}">${toBn(v.e)}</span></td></tr>`
+  ).join('') || '<tr><td colspan="4" class="empty">কোনো ডাটা নেই</td></tr>';
   $('rowBody').innerHTML = list.slice().reverse().map(r =>
     `<tr>
       <td data-label="ক্রমিক নং">${esc(toBn(r.id))}</td>
@@ -400,11 +426,12 @@ function render() {
       <td data-label="u-1">${esc(r.u1)}</td>
       <td data-label="u-2">${esc(r.u2)}</td>
       <td data-label="RN-Road">${esc(r.u3)}</td>
+      <td data-label="মোট কার্টুন"><b>${esc(toBn(r.cartons))}</b></td>
       <td data-label="ডেলিভারি সম্পন্ন">${esc(r.delivered)}</td>
       <td data-label="ভুল আছে কিনা"><span class="pill ${r.hasError==='হ্যা'?'bad':'good'}">${esc(r.hasError)}</span></td>
       <td data-label="ভুলের সংখ্যা">${esc(toBn(r.errors))}</td>
     </tr>`
-  ).join('') || '<tr><td colspan="11" class="empty">কোনো ডাটা নেই</td></tr>';
+  ).join('') || '<tr><td colspan="12" class="empty">কোনো ডাটা নেই</td></tr>';
 }
 
 // ---- লোগো (লিংক থেকে লোড) ----
